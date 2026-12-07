@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essensplaner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5ef;--card:#fff;--ink:#1c2a22;--mute:#5d6b62;--line:#d9e0d6;--acc:#2f6b3f;--acc-ink:#fff;--hot:#d9482b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#131a15;--card:#1c261f;--ink:#eaf1e8;--mute:#9aa99f;--line:#2e3b32;--acc:#6fbf82;--acc-ink:#0f1a12;--hot:#ff7a5c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 80px}
+h1{font:800 clamp(2rem,7vw,3rem)/1.05 "Bricolage Grotesque",sans-serif;margin:8px 0 6px;letter-spacing:-.02em}
+h2{font:700 1.2rem "Bricolage Grotesque",sans-serif;margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+label.row{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-top:12px}
+label.row output{color:var(--acc);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.add{display:flex;gap:8px;margin-top:10px}
+input[type=text],select{flex:1;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
+button.go{width:100%;font:700 1.1rem "Bricolage Grotesque",sans-serif;background:var(--acc);color:var(--acc-ink);border:0;border-radius:12px;padding:16px;cursor:pointer;margin-top:6px}
+button.go:disabled{opacity:.6;cursor:wait}
+button.sec{font:inherit;background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.sub{color:var(--mute);font-size:.9rem;margin:14px 0 8px}
+#err{color:var(--hot);font-weight:600;margin:10px 0}
+.sum{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.big{font:800 2.2rem "Bricolage Grotesque",sans-serif}
+.over{color:var(--hot)}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:600;list-style:none}
+summary small{color:var(--mute);font-weight:400}
+ol{margin:8px 0 0;padding-left:20px}
+.shop li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);list-style:none}
+.shop{padding:0;margin:0}.shop h3{margin:16px 0 4px;font-size:1rem}
+.note{color:var(--mute);font-size:.85rem}
+@media print{body{background:#fff;color:#000}#form,.noprint{display:none}section{border:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Essensplaner</h1>
+<p class="lead">Sag, wer isst und was du ausgeben willst. Du bekommst einen Wochenplan mit Einkaufsliste.</p>
+
+<div id="form">
+<section>
+<h2>Haushalt und Budget</h2>
+<label class="row">Erwachsene <output id="o-adults">2</output></label>
+<input type="range" id="adults" min="1" max="6" value="2">
+<label class="row">Kinder <output id="o-kids">0</output></label>
+<input type="range" id="kids" min="0" max="6" value="0">
+<label class="row">Budget pro Woche <output id="o-budget">100 €</output></label>
+<input type="range" id="budget" min="30" max="400" step="5" value="100">
+<label class="row">Anzahl Tage <output id="o-days">7</output></label>
+<input type="range" id="days" min="1" max="7" value="7">
+</section>
+
+<section>
+<h2>Supermärkte</h2>
+<div class="chips" id="markets"></div>
+<div class="add"><input type="text" id="mk-in" placeholder="Anderen Supermarkt suchen" aria-label="Supermarkt hinzufügen"><button class="sec" id="mk-add">Hinzufügen</button></div>
+</section>
+
+<section>
+<h2>Küchengeräte</h2>
+<div class="chips" id="appliances"></div>
+</section>
+
+<section>
+<h2>Essen</h2>
+<label class="row" for="diet">Ernährungsform</label>
+<select id="diet"><option>Alles</option><option>Vegetarisch</option><option>Vegan</option><option>Pescetarisch</option></select>
+<p class="sub">Allergien</p>
+<div class="chips" id="allergies"></div>
+<p class="sub">Esse ich nicht</p>
+<div class="chips" id="dislikes"></div>
+<div class="add"><input type="text" id="dl-in" placeholder="Etwas anderes ausschließen" aria-label="Zutat ausschließen"><button class="sec" id="dl-add">Hinzufügen</button></div>
+</section>
+
+<div id="err" role="alert"></div>
+<button class="go" id="go">Plan erstellen</button>
+</div>
+
+<div id="result" aria-live="polite"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur = (n) => (Number(n) || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+
+const sets = {
+  markets: ["Aldi", "Lidl", "Rewe", "Edeka", "Kaufland", "Penny", "Netto", "Norma"],
+  appliances: ["Herd", "Backofen", "Mikrowelle", "Airfryer", "Reiskocher", "Mixer", "Slow Cooker", "Grill"],
+  allergies: ["Gluten", "Laktose", "Nüsse", "Erdnüsse", "Eier", "Soja", "Fisch", "Sellerie"],
+  dislikes: ["Pilze", "Fisch", "Fleisch", "Zwiebeln", "Koriander", "Oliven", "Paprika", "Innereien"],
+};
+const preset = { markets: ["Aldi", "Lidl"], appliances: ["Herd", "Backofen"] };
+
+function chip(group, name, on) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = name;
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.onclick = () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  $(group).appendChild(b);
+}
+for (const g in sets) sets[g].forEach((n) => chip(g, n, (preset[g] || []).includes(n)));
+
+function addCustom(group, input) {
+  const v = $(input).value.trim().slice(0, 40);
+  if (!v) return;
+  chip(group, v, true);
+  $(input).value = "";
+}
+$("mk-add").onclick = () => addCustom("markets", "mk-in");
+$("dl-add").onclick = () => addCustom("dislikes", "dl-in");
+$("mk-in").onkeydown = (e) => e.key === "Enter" && addCustom("markets", "mk-in");
+$("dl-in").onkeydown = (e) => e.key === "Enter" && addCustom("dislikes", "dl-in");
+
+[["adults", ""], ["kids", ""], ["budget", " €"], ["days", ""]].forEach(([id, suf]) => {
+  $(id).oninput = () => ($("o-" + id).textContent = $(id).value + suf);
+});
+
+const picked = (g) => [...$(g).querySelectorAll("[aria-pressed=true]")].map((b) => b.textContent);
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  const body = {
+    adults: $("adults").value, kids: $("kids").value, budget: $("budget").value, days: $("days").value,
+    markets: picked("markets"), appliances: picked("appliances"),
+    allergies: picked("allergies"), dislikes: picked("dislikes"), diet: $("diet").value,
+  };
+  if (!body.markets.length) return ($("err").textContent = "Wähle mindestens einen Supermarkt.");
+  if (!body.appliances.length) return ($("err").textContent = "Wähle mindestens ein Küchengerät.");
+  $("go").disabled = true; $("go").textContent = "Plan wird erstellt, das dauert etwa eine Minute …";
+  try {
+    const r = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const plan = await r.json();
+    if (!r.ok) throw new Error(plan.error || "Fehler");
+    render(plan, Number(body.budget));
+  } catch (e) {
+    $("err").textContent = e.message;
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Plan erstellen";
+  }
+};
+
+function render(p, budget) {
+  const total = Number(p.total) || (p.shopping || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
+  const groups = {};
+  (p.shopping || []).forEach((i) => (groups[i.category || "Sonstiges"] ||= []).push(i));
+  $("result").innerHTML = `
+  <section>
+    <div class="sum"><div><div class="note">Geschätzte Kosten</div><div class="big ${total > budget ? "over" : ""}">${eur(total)}</div></div>
+    <div class="note">Budget ${eur(budget)}</div></div>
+    ${p.tip ? `<p>${esc(p.tip)}</p>` : ""}
+  </section>
+  <section><h2>Wochenplan</h2>
+    ${(p.days || []).map((d) => `<details><summary>${esc(d.day)}: ${esc(d.title)} <small>${esc(d.minutes)} Min. · ${esc(d.appliance)}</small></summary>
+      <p>${esc(d.summary)}</p><ol>${(d.steps || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("")}
+  </section>
+  <section><h2>Einkaufsliste</h2>
+    <ul class="shop">${Object.entries(groups).map(([c, items]) => `<h3>${esc(c)}</h3>` +
+      items.map((i) => `<li><span>${esc(i.item)} <span class="note">${esc(i.market)}</span></span><span>${eur(i.price)}</span></li>`).join("")).join("")}</ul>
+    <p class="note">Preise sind KI-Schätzungen, keine Live-Preise.</p>
+    <p class="noprint"><button class="sec" onclick="window.print()">Drucken</button> <button class="sec" onclick="scrollTo(0,0)">Neu planen</button></p>
+  </section>`;
+  $("result").scrollIntoView({ behavior: "smooth" });
+}
+</script>
+</body>
+</html>
